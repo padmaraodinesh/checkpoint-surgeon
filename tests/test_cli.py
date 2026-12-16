@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import argparse
 import copy
 import json
 
 import pytest
+import torch
 from click.testing import CliRunner
 
 from checkpoint_surgeon.cli import main
@@ -68,3 +70,21 @@ def test_diff_and_repair_round_trip(runner, save, full_ckpt, tmp_path):
 def test_load_errors_exit_2(runner, tmp_path):
     result = runner.invoke(main, ["inspect", str(tmp_path / "missing.pt")])
     assert result.exit_code == 2 and "not found" in result.output
+
+
+def test_diff_fails_when_nan_appears_even_with_same_keys(runner, save, full_ckpt):
+    bad = copy.deepcopy(full_ckpt)
+    bad["model"]["fc2.weight"][0, 0] = float("nan")
+    result = runner.invoke(main, ["diff", str(save(full_ckpt, "a.pt")), str(save(bad, "b.pt")), "--json"])
+    assert result.exit_code == 1
+    top = json.loads(result.output)["model"]["changes"][0]
+    assert top["key"] == "fc2.weight" and top["nonfinite_mismatches"] == 1
+
+
+def test_allow_pickle_flag(runner, tmp_path, full_ckpt):
+    path = tmp_path / "ns.pt"
+    torch.save({**full_ckpt, "config": argparse.Namespace(use_ema=True)}, path)
+    assert runner.invoke(main, ["inspect", str(path)]).exit_code == 2
+    result = runner.invoke(main, ["inspect", str(path), "--allow-pickle", "--json"])
+    assert result.exit_code == 0
+    assert json.loads(result.output)["loaded_with_weights_only"] is False

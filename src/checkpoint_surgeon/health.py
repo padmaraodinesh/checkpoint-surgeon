@@ -104,7 +104,7 @@ def check_optimizer(ckpt: Checkpoint) -> tuple[dict[str, Any], list[Finding]]:
                 Finding(
                     "error",
                     "OPTIMIZER_NEGATIVE_SECOND_MOMENT",
-                    f"param {pid} '{name}' has {int((value < 0).sum())} negative values (must be >= 0)",
+                    f"param {pid} '{name}' has {int((value < 0).sum())} negative value(s) (must be >= 0)",
                     f"state.{pid}.{name}",
                 )
             )

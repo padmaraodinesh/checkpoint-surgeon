@@ -12,7 +12,7 @@ import click
 from rich.console import Console
 
 from checkpoint_surgeon import __version__
-from checkpoint_surgeon.diff import diff_checkpoints, has_structural_differences
+from checkpoint_surgeon.diff import diff_checkpoints, has_breaking_differences
 from checkpoint_surgeon.findings import exit_code_for
 from checkpoint_surgeon.health import HealthConfig, health_check
 from checkpoint_surgeon.inspection import inspect_checkpoint
@@ -93,13 +93,16 @@ def inspect_cmd(path: str, as_json: bool, allow_pickle: bool, max_rows: int) -> 
 @pickle_option
 @rows_option
 def diff_cmd(a: str, b: str, as_json: bool, allow_pickle: bool, max_rows: int) -> None:
-    """Compare checkpoint A to B. Exits 1 on missing/unexpected keys, shape or dtype changes."""
+    """Compare checkpoint A to B.
+
+    Exits 1 on missing/unexpected keys, shape or dtype changes, or NaN/Inf flips.
+    """
     report = diff_checkpoints(open_checkpoint(a, allow_pickle), open_checkpoint(b, allow_pickle))
     if as_json:
         emit_json(report)
     else:
         render_diff(Console(), report, max_rows)
-    sys.exit(1 if has_structural_differences(report) else 0)
+    sys.exit(1 if has_breaking_differences(report) else 0)
 
 
 @main.command("health")

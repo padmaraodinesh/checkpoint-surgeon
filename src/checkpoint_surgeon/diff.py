@@ -170,11 +170,13 @@ def diff_checkpoints(a: Checkpoint, b: Checkpoint) -> dict[str, Any]:
     return report
 
 
-def has_structural_differences(report: dict[str, Any]) -> bool:
+def has_breaking_differences(report: dict[str, Any]) -> bool:
+    """Key, shape or dtype differences, or values that became (or stopped being) NaN/Inf."""
     model = report["model"]
     return bool(
         model["missing_in_b"]
         or model["unexpected_in_b"]
         or model["shape_mismatches"]
         or model["dtype_changes"]
+        or any(c["nonfinite_mismatches"] for c in model["changes"])
     )

@@ -62,11 +62,14 @@ def render_inspect(console: Console, report: dict[str, Any], max_rows: int) -> N
         o = report["optimizer"]
         console.print(
             f"optimizer: {o['num_param_groups']} group(s), {o['num_params']} params, "
-            f"lr={o['lrs']}, state={o['state_names']}, step={o['step_max']}"
+            f"lr=[{', '.join(fmt_float(lr, '.4g') for lr in o['lrs'])}], "
+            f"state={o['state_names']}, step={o['step_max']}"
         )
     if "scheduler" in report:
         s = report["scheduler"]
-        console.print(f"scheduler: last_epoch={s['last_epoch']}, last_lr={s['last_lr']}")
+        last_lr = s["last_lr"]
+        lr_text = "[" + ", ".join(fmt_float(float(x), ".4g") for x in last_lr) + "]" if last_lr else "-"
+        console.print(f"scheduler: last_epoch={s['last_epoch']}, last_lr={lr_text}")
     if "ema" in report:
         console.print(f"ema: {report['ema']['num_tensors']} tensors, {report['ema']['total_params']:,} params")
     if report["epoch"] is not None or report["step"] is not None:
@@ -139,8 +142,8 @@ def render_findings(console: Console, findings: list[dict[str, Any]]) -> None:
         return
     t = Table(show_lines=False)
     t.add_column("severity")
-    t.add_column("code")
-    t.add_column("where")
+    t.add_column("code", no_wrap=True)
+    t.add_column("where", overflow="fold")
     t.add_column("message", overflow="fold")
     for f in findings:
         style = SEVERITY_STYLE[f["severity"]]
